@@ -22,7 +22,12 @@ from scipy.sparse.linalg import spsolve
 # --------------------------------------------------------------------------
 # 0. Paths and course data
 # --------------------------------------------------------------------------
-ROOT = Path(__file__).resolve().parents[1]
+try:
+    ROOT = Path(__file__).resolve().parents[1]
+except NameError:
+    # Fallback for interactive notebook environments where __file__ is undefined
+    ROOT = Path.cwd()
+
 FIG_DIR = ROOT / "figures"
 OUT_DIR = ROOT / "output"
 for _d in (FIG_DIR, OUT_DIR):
