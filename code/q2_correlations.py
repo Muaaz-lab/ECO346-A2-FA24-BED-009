@@ -15,8 +15,6 @@ import pandas as pd
 from scipy.cluster.hierarchy import leaves_list, linkage
 from scipy.spatial.distance import squareform
 
-import utils as u
-
 LABELS = {
     "ln_gdp": "Income",
     "life_exp": "Life exp.",
@@ -29,9 +27,10 @@ LABELS = {
 }
 
 # ---------------------------------------------------------------- data
-cs = u.load_wdi_cross_section()
-scores = u.score_frame(cs)
-idx = u.build_indices(scores)
+# Accessing functions directly from global workspace instead of 'import utils as u'
+cs = load_wdi_cross_section()
+scores = score_frame(cs)
+idx = build_indices(scores)
 idx["rank_I1"] = idx["I1"].rank(ascending=False, method="min").astype(int)
 idx["iso3"] = cs["iso3"].to_numpy()
 
@@ -64,8 +63,8 @@ print("\nclustered order:", ordered)
 # how strongly each indicator is tied to the rest (mean |rho| off-diagonal)
 off = rho.where(~np.eye(len(rho), dtype=bool))
 strength = off.abs().mean().sort_values()
-strength.round(3).to_csv(u.OUT_DIR / "q2_mean_abs_rho.csv")
-rho.round(4).to_csv(u.OUT_DIR / "q2_spearman_matrix.csv")
+strength.round(3).to_csv(OUT_DIR / "q2_mean_abs_rho.csv")
+rho.round(4).to_csv(OUT_DIR / "q2_spearman_matrix.csv")
 print("\nmean |rho| with the other seven:\n" + strength.round(3).to_string())
 
 # ---------------------------------------------------------------- figure 2a
@@ -84,7 +83,7 @@ for i in range(n):
     for j in range(n):
         v = rho_ord.iloc[i, j]
         ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7.2,
-                color="white" if abs(v) > 0.66 else u.PALETTE["ink"])
+                color="white" if abs(v) > 0.66 else PALETTE["ink"])
 
 # frame the strong positive block and the female-participation outlier
 ax.set_xticks(np.arange(-0.5, n, 1), minor=True)
@@ -103,27 +102,27 @@ ax.set_title("Seven indicators rise and fall together; female participation stan
 ax.text(0, 1.022, "Spearman rank correlations, 137 countries, latest WDI year 2019\u20132024.\n"
                   "The seven are ordered by hierarchical clustering; female participation, "
                   "uncorrelated with all of them, is placed last.",
-        transform=ax.transAxes, fontsize=7.8, color=u.PALETTE["muted"], va="bottom",
+        transform=ax.transAxes, fontsize=7.8, color=PALETTE["muted"], va="bottom",
         linespacing=1.5)
 
-u.save(fig, "fig2a_correlation_heatmap")
+save(fig, "fig2a_correlation_heatmap")
 
 # ---------------------------------------------------------------- figure 2b
-six_rank = idx[idx["iso3"].isin(u.SIX)].set_index("iso3").sort_values("rank_I1")
+six_rank = idx[idx["iso3"].isin(SIX)].set_index("iso3").sort_values("rank_I1")
 panel_order = list(six_rank.index)
 print("\npanel order (by I1 rank):", panel_order)
 
-all_profiles = idx[u.SCORES].to_numpy()
+all_profiles = idx[SCORES].to_numpy()
 fig, axes = plt.subplots(2, 3, figsize=(9.4, 5.6), sharey=True, sharex=True)
-xs = np.arange(len(u.SCORES))
+xs = np.arange(len(SCORES))
 
 for ax, iso in zip(axes.ravel(), panel_order):
     # all 137 countries as a pale reference cloud
     for row in all_profiles:
-        ax.plot(xs, row, color=u.PALETTE["grey"], lw=0.35, alpha=0.18, zorder=1)
+        ax.plot(xs, row, color=PALETTE["grey"], lw=0.35, alpha=0.18, zorder=1)
 
-    vals = idx.loc[idx["iso3"] == iso, u.SCORES].to_numpy().ravel()
-    ax.plot(xs, vals, color=u.COLORS[iso], lw=2.4, marker="o", ms=6,
+    vals = idx.loc[idx["iso3"] == iso, SCORES].to_numpy().ravel()
+    ax.plot(xs, vals, color=COLORS[iso], lw=2.4, marker="o", ms=6,
             markeredgecolor="white", markeredgewidth=1.1, zorder=3)
 
     # value labels, kept off the edge of the panel
@@ -134,17 +133,17 @@ for ax, iso in zip(axes.ravel(), panel_order):
         elif xi == xs[-1]:
             ha, dx = "right", -6
         ax.annotate(f"{v:.2f}", xy=(xi, v), xytext=(dx, 10), textcoords="offset points",
-                    ha=ha, fontsize=6.9, color=u.COLORS[iso], zorder=5,
+                    ha=ha, fontsize=6.9, color=COLORS[iso], zorder=5,
                     bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.85))
 
     rank = int(six_rank.loc[iso, "rank_I1"])
-    ax.set_title(f"{u.NAMES[iso]}   (I1 rank {rank})", fontsize=10.5,
-                 color=u.COLORS[iso] if iso == u.FOCUS else u.PALETTE["ink"])
-    ax.set_xlim(-0.5, len(u.SCORES) - 0.5)
+    ax.set_title(f"{NAMES[iso]}   (I1 rank {rank})", fontsize=10.5,
+                 color=COLORS[iso] if iso == FOCUS else PALETTE["ink"])
+    ax.set_xlim(-0.5, len(SCORES) - 0.5)
     ax.set_ylim(0, 1.06)
     ax.set_xticks(xs)
-    ax.set_xticklabels([u.SCORE_LABELS[s] for s in u.SCORES], fontsize=7.4)
-    u.tidy_axes(ax, grid_axis="y")
+    ax.set_xticklabels([SCORE_LABELS[s] for s in SCORES], fontsize=7.4)
+    tidy_axes(ax, grid_axis="y")
 
 for ax in axes[:, 0]:
     ax.set_ylabel("Goalpost score (0\u20131)")
@@ -155,7 +154,7 @@ fig.suptitle("Profiles on the six goalpost scores, against all 137 countries",
              fontsize=12.5, x=0.012, ha="left", y=1.02, fontweight="bold")
 fig.text(0.012, 0.975, "Grey lines are every country in the cross-section; the coloured line is "
                        "the named country. Panels ordered by rank on I1.",
-         fontsize=8.4, color=u.PALETTE["muted"], ha="left")
+         fontsize=8.4, color=PALETTE["muted"], ha="left")
 fig.tight_layout(rect=(0, 0, 1, 0.955))
 
-u.save(fig, "fig2b_country_profiles")
+save(fig, "fig2b_country_profiles")
