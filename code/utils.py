@@ -245,6 +245,7 @@ mpl.rcParams.update({
     "figure.dpi": 120,
     "savefig.dpi": 300,
     "svg.fonttype": "none",          # keep text editable in the SVG
+    "svg.hashsalt": "eco346",        # reproducible element ids in the SVG
     "font.family": "DejaVu Sans",
     "font.size": 9.5,
     "axes.titlesize": 11,
@@ -287,7 +288,8 @@ def save(fig, name: str) -> Path:
     """Save a figure to figures/<name>.svg (and a PNG preview if asked)."""
     path = FIG_DIR / f"{name}.svg"
     fig.savefig(path, format="svg", bbox_inches="tight", pad_inches=0.18,
-                transparent=False, facecolor="white")
+                transparent=False, facecolor="white",
+                metadata={"Date": None})   # no run timestamp, so diffs stay clean
     if os.environ.get("WB_PREVIEW") == "1":
         prev = Path(os.environ.get("WB_PREVIEW_DIR", ROOT / "_preview"))
         prev.mkdir(parents=True, exist_ok=True)
